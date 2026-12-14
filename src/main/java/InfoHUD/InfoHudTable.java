@@ -7,12 +7,14 @@ import arc.math.Mathf;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
+import arc.scene.style.TextureRegionDrawable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
 import arc.util.Tmp;
-import arc.scene.style.TextureRegionDrawable;
+import mindustry.Vars;
 import mindustry.gen.Tex;
 import mindustry.graphics.Pal;
+import mindustry.type.Item;
 import mindustry.ui.Styles;
 
 public class InfoHudTable extends Table {
@@ -96,6 +98,8 @@ public class InfoHudTable extends Table {
     public void act(float delta) {
         super.act(delta);
 
+        InfoResourceManager.update(delta);
+
         visible = editMode || Core.settings.getBool("infohud.enabled", true);
         if (!visible) return;
 
@@ -136,37 +140,69 @@ public class InfoHudTable extends Table {
 
         if (list.size == 0) {
             add(new Label("Нет датчиков энергии")).left().row();
-            pack();
-            return;
+        } else {
+            for (InfoSensorBlock.InfoSensorBuild sensor : list) {
+                if (sensor == null || sensor.block == null) continue;
+
+                String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
+                    ? sensor.customName
+                    : sensor.block.localizedName;
+
+                Label title = new Label(titleText);
+                title.setColor(Color.orange);
+                add(title).left().padBottom(2).row();
+
+                if (!sensor.connected) {
+                    add(new Label("Нет подключения к сети")).color(Color.scarlet).left().row();
+                } else {
+                    Color balColor = sensor.balance >= 0 ? Color.lime : Color.scarlet;
+
+                    add(new Label("Баланс: " + (sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
+                        .color(balColor).left().row();
+                    add(new Label("Произведено: " + fmt(sensor.produced) + "/с")).left().row();
+                    add(new Label("Нужно: " + fmt(sensor.needed) + "/с")).left().row();
+
+                    float pct = sensor.capacity > 0 ? sensor.stored / sensor.capacity * 100f : 0f;
+                    add(new Label("Хранение: " + fmt(sensor.stored) + " / " + fmt(sensor.capacity)
+                        + " (" + Math.round(pct) + "%)")).left().row();
+                }
+
+                add(new Label("")).row();
+            }
         }
 
-        for (InfoSensorBlock.InfoSensorBuild sensor : list) {
-            if (sensor == null || sensor.block == null) continue;
+        // Раздел ресурсов
+        if (Core.settings.getBool("infohud.showResources", true)) {
+            var core = InfoResourceManager.getCore();
+            if (core != null) {
+                add(new Label("Ресурсы (без прибавки / риск)")).color(Color.cyan).left().padTop(6).row();
 
-            String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
-                ? sensor.customName
-                : sensor.block.localizedName;
+                int threshold = Core.settings.getInt("infohud.resourceThreshold", 100);
+                int shown = 0;
 
-            Label title = new Label(titleText);
-            title.setColor(Color.orange);
-            add(title).left().padBottom(2).row();
+                for (Item item : Vars.content.items()) {
+                    int curr = core.items.get(item);
+                    float rate = InfoResourceManager.rate(item);
 
-            if (!sensor.connected) {
-                add(new Label("Нет подключения к сети")).color(Color.scarlet).left().row();
-            } else {
-                Color balColor = sensor.balance >= 0 ? Color.lime : Color.scarlet;
+                    boolean noGain = rate <= 0.01f;
+                    boolean lowStock = curr <= threshold;
+                    boolean draining = rate < -0.01f && curr > 0 && (curr / -rate) <= 60f;
+                    boolean atRisk = lowStock || draining;
+                    boolean active = curr > 0 || Math.abs(rate) > 0.01f;
 
-                add(new Label("Баланс: " + (sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
-                    .color(balColor).left().row();
-                add(new Label("Произведено: " + fmt(sensor.produced) + "/с")).left().row();
-                add(new Label("Нужно: " + fmt(sensor.needed) + "/с")).left().row();
+                    if (!active || !(noGain || atRisk)) continue;
 
-                float pct = sensor.capacity > 0 ? sensor.stored / sensor.capacity * 100f : 0f;
-                add(new Label("Хранение: " + fmt(sensor.stored) + " / " + fmt(sensor.capacity)
-                    + " (" + Math.round(pct) + "%)")).left().row();
+                    String rateStr = (rate >= 0 ? "+" : "") + trim(rate) + "/с";
+                    Color col = atRisk ? Color.scarlet : Color.orange;
+                    String line = item.localizedName + ": " + fmt(curr) + " (" + rateStr + ")" + (atRisk ? " ⚠" : "");
+                    add(new Label(line)).color(col).left().row();
+                    shown++;
+                }
+
+                if (shown == 0) {
+                    add(new Label("Все ресурсы в норме")).color(Color.lightGray).left().row();
+                }
             }
-
-            add(new Label("")).row();
         }
 
         pack();

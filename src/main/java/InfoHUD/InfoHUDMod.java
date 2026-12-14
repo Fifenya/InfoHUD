@@ -41,9 +41,17 @@ public class InfoHUDMod extends Mod {
             addSliderWithValue(table, "Размер HUD", 50, 200, 5,
                 "infohud.scale", 100, s -> s + "%");
 
+            CheckBox showRes = new CheckBox("Показывать ресурсы (без прибавки/риск)");
+            showRes.setChecked(Core.settings.getBool("infohud.showResources", true));
+            showRes.changed(() -> Core.settings.put("infohud.showResources", showRes.isChecked()));
+            table.add(showRes).left().padTop(6).row();
+
+            addSliderWithValue(table, "Порог риска ресурсов", 10, 1000, 10,
+                "infohud.resourceThreshold", 100, s -> s + "");
+
             table.button("Проверить звук сирены", () -> {
                 boolean ok = warning != null && warning.testSound();
-                Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sound/warning.ogg)", 2f);
+                Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sounds/warning.ogg)", 2f);
             }).width(220f).left().padTop(6).row();
 
             table.add(new Label("Положение HUD")).left().padTop(8).row();
@@ -63,7 +71,10 @@ public class InfoHUDMod extends Mod {
             });
         });
 
-        Events.on(WorldLoadEvent.class, e -> InfoSensorManager.sensors.clear());
+        Events.on(WorldLoadEvent.class, e -> {
+            InfoSensorManager.sensors.clear();
+            InfoResourceManager.reset();
+        });
     }
 
     private void addSliderWithValue(Table table, String label,
