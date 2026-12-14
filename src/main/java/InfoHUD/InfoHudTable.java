@@ -68,7 +68,7 @@ public class InfoHudTable extends Table {
 
             String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
                 ? sensor.customName
-                : sensor.block.localizedName();
+                : sensor.block.localizedName; // <-- поле, без скобок
 
             Label title = new Label(titleText);
             title.setColor(Color.orange);

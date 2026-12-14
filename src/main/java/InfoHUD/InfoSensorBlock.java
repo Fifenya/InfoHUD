@@ -5,6 +5,7 @@ import arc.scene.ui.layout.Table;
 import mindustry.Vars;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
+import mindustry.gen.Unit;
 import mindustry.ui.Styles;
 import mindustry.world.blocks.power.PowerBlock;
 import mindustry.world.blocks.power.PowerGraph;
@@ -18,11 +19,6 @@ public class InfoSensorBlock extends PowerBlock {
         outputsPower = true;
         update = true;
         buildType = InfoSensorBuild::new;
-    }
-
-    @Override
-    public String localizedName() {
-        return Core.bundle.get("block." + name + ".name", "Датчик энергии");
     }
 
     public class InfoSensorBuild extends Building {
@@ -51,13 +47,13 @@ public class InfoSensorBlock extends PowerBlock {
             }
         }
 
-        @Override
+        // Возвращаем текущее имя как конфигурацию (для копирования)
         public Object config() {
             return customName;
         }
 
-        @Override
-        public void configured(Object value) {
+        // В v8 configured принимает Unit и Object
+        public void configured(Unit builder, Object value) {
             if (value instanceof String str) {
                 customName = str;
             }
@@ -66,7 +62,8 @@ public class InfoSensorBlock extends PowerBlock {
         @Override
         public void buildConfiguration(Table table) {
             table.button(Icon.pencil, Styles.cleari, () -> {
-                Vars.ui.showTextInput("Название датчика", customName, 32, str -> {
+                // v8: showTextInput(title, text, textLength, def, confirmed)
+                Vars.ui.showTextInput("Название датчика", customName, 32, customName, str -> {
                     configure(str);
                 });
                 deselect();
