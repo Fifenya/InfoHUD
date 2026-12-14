@@ -206,7 +206,6 @@ public class InfoHudTable extends Table {
                     : "Датчик энергии";
 
                 if (template == 2) {
-                    add(new Image(Icon.power)).size(24f).padRight(4f);
                     Label title = new Label(titleText);
                     title.setColor(Color.orange);
                     add(title).left().row();
@@ -237,6 +236,7 @@ public class InfoHudTable extends Table {
                             + " (" + Math.round(pct) + "%)")).left().row();
                     } else {
                         Table row = new Table();
+                        row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         row.add(new Label((sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
                             .color(balColor).padRight(8f);
                         row.add(new Label(fmt(sensor.stored) + "/" + fmt(sensor.capacity)
@@ -276,6 +276,7 @@ public class InfoHudTable extends Table {
 
                     if (template == 2) {
                         Table row = new Table();
+                        row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         TextureRegionDrawable iconDrawable = item.fullIcon != null
                             ? new TextureRegionDrawable(item.fullIcon)
                             : new TextureRegionDrawable(item.uiIcon);
