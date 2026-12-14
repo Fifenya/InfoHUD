@@ -14,7 +14,6 @@ import mindustry.ui.Styles;
 
 public class InfoWarningTable extends Table {
     private Sound warnSound;
-    private int loopId = -1;
     private boolean warningActive = false;
     private final Label warnLabel;
     private float soundTimer = 0f;
@@ -86,7 +85,8 @@ public class InfoWarningTable extends Table {
                 soundTimer += delta;
                 if (soundTimer >= SOUND_INTERVAL) {
                     soundTimer = 0f;
-                    loopId = Core.audio.play(warnSound);
+                    float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+                    warnSound.play(vol);
                 }
             }
         } else {
@@ -99,16 +99,14 @@ public class InfoWarningTable extends Table {
         visible = true;
         soundTimer = 0f;
         if (warnSound != null) {
-            loopId = Core.audio.play(warnSound);
+            float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+            warnSound.play(vol);
         }
     }
 
     private void stopWarning() {
         warningActive = false;
         visible = false;
-        if (loopId != -1) {
-            Core.audio.stop(loopId);
-            loopId = -1;
-        }
+        // Звук не останавливаем принудительно — короткий файл доиграет сам
     }
 }
