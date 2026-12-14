@@ -7,6 +7,7 @@ import arc.math.Mathf;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
+import arc.util.Log;
 import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.Vars;
@@ -42,8 +43,12 @@ public class InfoWarningTable extends Table {
             var fh = Vars.tree.get(n);
             if (fh.exists()) {
                 warnSound = Core.audio.newSound(fh);
+                Log.info("[InfoHUD] Звук найден и загружен: @", n);
                 break;
             }
+        }
+        if (warnSound == null) {
+            Log.warn("[InfoHUD] Звуковой файл warning.(ogg/mp3/wav) не найден в sounds/");
         }
     }
 
@@ -107,6 +112,5 @@ public class InfoWarningTable extends Table {
     private void stopWarning() {
         warningActive = false;
         visible = false;
-        // Звук не останавливаем принудительно — короткий файл доиграет сам
     }
 }
