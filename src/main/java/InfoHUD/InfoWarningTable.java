@@ -4,6 +4,7 @@ import arc.Core;
 import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.math.Mathf;
+import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
 import arc.util.Time;
@@ -13,14 +14,16 @@ import mindustry.ui.Styles;
 
 public class InfoWarningTable extends Table {
     private Sound warnSound;
-    private long loopId = -1;
+    private int loopId = -1;
     private boolean warningActive = false;
     private final Label warnLabel;
+    private float soundTimer = 0f;
+    private static final float SOUND_INTERVAL = 2f;
 
     public InfoWarningTable() {
         setFillParent(true);
         top();
-        touchable = arc.scene.Touchable.disabled;
+        touchable = Touchable.disabled;
 
         Table box = new Table();
         box.background(Styles.black6);
@@ -35,7 +38,6 @@ public class InfoWarningTable extends Table {
     }
 
     public void loadSound() {
-        // Проверяем ogg / mp3 / wav по очереди
         String[] names = {"sounds/warning.ogg", "sounds/warning.mp3", "sounds/warning.wav"};
         for (String n : names) {
             var fh = Vars.tree.get(n);
@@ -75,11 +77,18 @@ public class InfoWarningTable extends Table {
 
         if (shouldWarn) {
             if (!warningActive) startWarning();
-            // Пульсация цвета
             float pulse = 0.55f + 0.45f * Mathf.absin(Time.time / 180f, 1f);
             Tmp.c1.set(Color.scarlet).a(pulse);
             warnLabel.setColor(Tmp.c1);
             visible = true;
+
+            if (warnSound != null) {
+                soundTimer += delta;
+                if (soundTimer >= SOUND_INTERVAL) {
+                    soundTimer = 0f;
+                    loopId = Core.audio.play(warnSound);
+                }
+            }
         } else {
             stopWarning();
         }
@@ -88,9 +97,9 @@ public class InfoWarningTable extends Table {
     private void startWarning() {
         warningActive = true;
         visible = true;
-        if (warnSound != null && loopId == -1) {
-            float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-            loopId = Core.audio.loop(warnSound, vol);
+        soundTimer = 0f;
+        if (warnSound != null) {
+            loopId = Core.audio.play(warnSound);
         }
     }
 
