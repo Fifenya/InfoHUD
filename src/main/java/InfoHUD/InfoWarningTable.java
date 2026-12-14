@@ -18,7 +18,7 @@ public class InfoWarningTable extends Table {
     private boolean warningActive = false;
     private final Label warnLabel;
     private float soundTimer = 0f;
-    private static final float SOUND_INTERVAL = 10.0f;
+    private static final float SOUND_INTERVAL = 2.0f;
 
     public InfoWarningTable() {
         setFillParent(true);
@@ -93,7 +93,10 @@ public class InfoWarningTable extends Table {
         }
 
         if (shouldWarn) {
-            if (!warningActive) startWarning();
+            if (!warningActive) {
+                warningActive = true;
+                Log.info("[InfoHUD] Тревога активирована");
+            }
             float pulse = 0.55f + 0.45f * Mathf.absin(Time.time / 180f, 1f);
             Tmp.c1.set(Color.scarlet).a(pulse);
             warnLabel.setColor(Tmp.c1);
@@ -105,6 +108,7 @@ public class InfoWarningTable extends Table {
                     soundTimer = 0f;
                     float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
                     warnSound.play(vol);
+                    Log.info("[InfoHUD] Воспроизведение сирены, громкость: @", vol);
                 }
             }
         } else {
@@ -112,19 +116,12 @@ public class InfoWarningTable extends Table {
         }
     }
 
-    private void startWarning() {
-        warningActive = true;
-        visible = true;
-        soundTimer = 0f;
-        Log.info("[InfoHUD] Тревога активирована");
-        if (warnSound != null) {
-            float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-            warnSound.play(vol);
-        }
-    }
-
     private void stopWarning() {
+        if (warningActive) {
+            Log.info("[InfoHUD] Тревога деактивирована");
+        }
         warningActive = false;
         visible = false;
+        soundTimer = 0f;
     }
 }

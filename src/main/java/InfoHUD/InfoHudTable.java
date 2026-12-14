@@ -103,7 +103,6 @@ public class InfoHudTable extends Table {
         float x = Core.settings.getInt("infohud.posX", 100);
         float y = Core.settings.getInt("infohud.posY", 100);
 
-        // с origin topLeft верхняя граница HUD находится в y + height
         float top = y + getHeight();
         float bottom = top - h;
 
@@ -179,7 +178,6 @@ public class InfoHudTable extends Table {
                     : sensor.block.localizedName;
 
                 if (template == 2) {
-                    // Шаблон "Значки": иконка энергии вместо слова "Датчик..."
                     add(new Image(Icon.power)).size(24f).padRight(4f);
                     Label title = new Label(titleText);
                     title.setColor(Color.orange);
@@ -210,7 +208,6 @@ public class InfoHudTable extends Table {
                         add(new Label("Х:" + fmt(sensor.stored) + "/" + fmt(sensor.capacity)
                             + " (" + Math.round(pct) + "%)")).left().row();
                     } else {
-                        // Шаблон 2: значок + краткие цифры
                         Table row = new Table();
                         row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         row.add(new Label((sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
@@ -225,7 +222,6 @@ public class InfoHudTable extends Table {
             }
         }
 
-        // Раздел ресурсов
         if (Core.settings.getBool("infohud.showResources", true)) {
             var core = InfoResourceManager.getCore();
             if (core != null) {
@@ -253,7 +249,10 @@ public class InfoHudTable extends Table {
 
                     if (template == 2) {
                         Table row = new Table();
-                        row.add(new Image(item.uiIcon)).size(22f).padRight(4f);
+                        TextureRegionDrawable iconDrawable = item.fullIcon != null
+                            ? new TextureRegionDrawable(item.fullIcon)
+                            : new TextureRegionDrawable(item.uiIcon);
+                        row.add(new Image(iconDrawable)).size(22f).padRight(4f);
                         row.add(new Label(fmt(curr) + " (" + rateStr + ")" + (atRisk ? " ⚠" : "")))
                             .color(col);
                         add(row).left().row();
