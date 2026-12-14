@@ -10,6 +10,7 @@ import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
 import arc.util.Tmp;
+import arc.scene.style.TextureRegionDrawable;
 import mindustry.gen.Tex;
 import mindustry.graphics.Pal;
 import mindustry.ui.Styles;
@@ -67,7 +68,7 @@ public class InfoHudTable extends Table {
         editMode = true;
         visible = true;
         touchable = Touchable.enabled;
-        setBackground(Tex.whiteui.tint(Pal.accent.cpy().a(0.35f)));
+        setBackground(((TextureRegionDrawable) Tex.whiteui).tint(Pal.accent.cpy().a(0.35f)));
         margin(8f);
         pack();
         rebuild();
