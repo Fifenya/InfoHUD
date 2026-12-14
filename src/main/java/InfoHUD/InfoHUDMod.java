@@ -67,12 +67,14 @@ public class InfoHUDMod extends Mod {
 
         Events.on(ClientLoadEvent.class, e -> {
             Core.app.post(() -> {
+                // Сначала загружаем звук статически
+                InfoWarningTable.loadSound();
+
                 hud = new InfoHudTable();
                 Vars.ui.hudGroup.addChild(hud);
                 hud.toFront();
 
                 warning = new InfoWarningTable();
-                warning.loadSound();
                 Vars.ui.hudGroup.addChild(warning);
                 warning.toFront();
             });
