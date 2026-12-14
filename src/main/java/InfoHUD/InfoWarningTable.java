@@ -16,8 +16,9 @@ import mindustry.ui.Styles;
 public class InfoWarningTable extends Table {
     private Sound warnSound;
     private boolean warningActive = false;
-    private boolean soundPlaying = false;
     private final Label warnLabel;
+    private float soundTimer = 0f;
+    private static final float SOUND_INTERVAL = 10.0f;
 
     public InfoWarningTable() {
         setFillParent(true);
@@ -37,9 +38,7 @@ public class InfoWarningTable extends Table {
     }
 
     public void loadSound() {
-        String[] names = {
-            "warning", "sound/warning", "sounds/warning"
-        };
+        String[] names = {"warning", "sound/warning", "sounds/warning"};
         for (String n : names) {
             try {
                 warnSound = Vars.tree.loadSound(n);
@@ -99,6 +98,15 @@ public class InfoWarningTable extends Table {
             Tmp.c1.set(Color.scarlet).a(pulse);
             warnLabel.setColor(Tmp.c1);
             visible = true;
+
+            if (warnSound != null) {
+                soundTimer += delta;
+                if (soundTimer >= SOUND_INTERVAL) {
+                    soundTimer = 0f;
+                    float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+                    warnSound.play(vol);
+                }
+            }
         } else {
             stopWarning();
         }
@@ -107,21 +115,16 @@ public class InfoWarningTable extends Table {
     private void startWarning() {
         warningActive = true;
         visible = true;
+        soundTimer = 0f;
         Log.info("[InfoHUD] Тревога активирована");
-        if (!soundPlaying && warnSound != null) {
+        if (warnSound != null) {
             float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-            warnSound.loop(vol);
-            soundPlaying = true;
-            Log.info("[InfoHUD] Запуск сирены (loop)");
+            warnSound.play(vol);
         }
     }
 
     private void stopWarning() {
         warningActive = false;
         visible = false;
-        if (soundPlaying && warnSound != null) {
-            warnSound.stop();
-            soundPlaying = false;
-        }
     }
 }

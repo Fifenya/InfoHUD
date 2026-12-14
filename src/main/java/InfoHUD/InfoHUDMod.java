@@ -32,6 +32,13 @@ public class InfoHUDMod extends Mod {
             enabled.changed(() -> Core.settings.put("infohud.enabled", enabled.isChecked()));
             table.add(enabled).left().row();
 
+            addSliderWithValue(table, "Шаблон отображения", 0, 2, 1,
+                "infohud.template", 0, s -> switch (s) {
+                    case 0 -> "Подробный";
+                    case 1 -> "Компактный";
+                    case 2 -> "Значки";
+                    default -> "";
+                });
             addSliderWithValue(table, "Интервал обновления", 1, 20, 1,
                 "infohud.updateInterval", 5, s -> (s / 10f) + "с");
             addSliderWithValue(table, "Порог низкого заряда", 5, 50, 1,
