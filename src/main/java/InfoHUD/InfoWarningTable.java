@@ -1,0 +1,105 @@
+package InfoHUD;
+
+import arc.Core;
+import arc.audio.Sound;
+import arc.graphics.Color;
+import arc.math.Mathf;
+import arc.scene.ui.Label;
+import arc.scene.ui.layout.Table;
+import arc.util.Time;
+import arc.util.Tmp;
+import mindustry.Vars;
+import mindustry.ui.Styles;
+
+public class InfoWarningTable extends Table {
+    private Sound warnSound;
+    private long loopId = -1;
+    private boolean warningActive = false;
+    private final Label warnLabel;
+
+    public InfoWarningTable() {
+        setFillParent(true);
+        top();
+        touchable = arc.scene.Touchable.disabled;
+
+        Table box = new Table();
+        box.background(Styles.black6);
+        box.margin(10f);
+
+        warnLabel = new Label("⚠ ВНИМАНИЕ: НИЗКИЙ ЗАРЯД И ДЕФИЦИТ ЭНЕРГИИ ⚠");
+        warnLabel.setFontScale(1.1f);
+        box.add(warnLabel).pad(6f);
+        add(box).padTop(90f);
+
+        visible = false;
+    }
+
+    public void loadSound() {
+        // Проверяем ogg / mp3 / wav по очереди
+        String[] names = {"sounds/warning.ogg", "sounds/warning.mp3", "sounds/warning.wav"};
+        for (String n : names) {
+            var fh = Vars.tree.get(n);
+            if (fh.exists()) {
+                warnSound = Core.audio.newSound(fh);
+                break;
+            }
+        }
+    }
+
+    @Override
+    public void act(float delta) {
+        super.act(delta);
+
+        boolean enabled = Core.settings.getBool("infohud.enabled", true);
+        boolean inGame = Vars.state.isGame() && !Vars.state.isPaused();
+
+        if (!enabled || !inGame) {
+            stopWarning();
+            return;
+        }
+
+        float thresholdPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
+        boolean shouldWarn = false;
+
+        for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
+            if (s == null || !s.connected) continue;
+
+            boolean lowCharge = s.capacity <= 0f || (s.stored / s.capacity) <= thresholdPct;
+            boolean negative = s.balance < -0.01f;
+
+            if (lowCharge && negative) {
+                shouldWarn = true;
+                break;
+            }
+        }
+
+        if (shouldWarn) {
+            if (!warningActive) startWarning();
+            // Пульсация цвета
+            float pulse = 0.55f + 0.45f * Mathf.absin(Time.time / 180f, 1f);
+            Tmp.c1.set(Color.scarlet).a(pulse);
+            warnLabel.setColor(Tmp.c1);
+            visible = true;
+        } else {
+            stopWarning();
+        }
+    }
+
+    private void startWarning() {
+        warningActive = true;
+        visible = true;
+        if (warnSound != null && loopId == -1) {
+            float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+            loopId = Core.audio.loop(warnSound, vol);
+        }
+    }
+
+    private void stopWarning() {
+        warningActive = false;
+        visible = false;
+        if (loopId != -1) {
+            Core.audio.stop(loopId);
+            loopId = -1;
+        }
+    }
+}

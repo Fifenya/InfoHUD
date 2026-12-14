@@ -4,7 +4,6 @@ import arc.Core;
 import arc.graphics.Color;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
-import arc.util.Strings;
 import mindustry.ui.Styles;
 
 public class InfoHudTable extends Table {
@@ -32,9 +31,15 @@ public class InfoHudTable extends Table {
         rebuild();
     }
 
+    private static String trim(float v) {
+        String s = String.format(java.util.Locale.US, "%.1f", v);
+        if (s.endsWith(".0")) s = s.substring(0, s.length() - 2);
+        return s;
+    }
+
     private static String fmt(float v) {
-        if (Math.abs(v) >= 1_000_000f) return Strings.fixed(v / 1_000_000f, 1) + "M";
-        if (Math.abs(v) >= 1_000f) return Strings.fixed(v / 1_000f, 1) + "k";
+        if (Math.abs(v) >= 1_000_000f) return trim(v / 1_000_000f) + "M";
+        if (Math.abs(v) >= 1_000f) return trim(v / 1_000f) + "k";
         return Math.round(v) + "";
     }
 

@@ -21,15 +21,18 @@ public class InfoSensorBlock extends PowerBlock {
         public void updateTile() {
             super.updateTile();
 
-            // Регистрируем ВСЕГДА, даже если сети ещё нет
             InfoSensorManager.register(this);
 
             if (power != null && power.graph != null) {
                 connected = true;
                 PowerGraph graph = power.graph;
-                balance = graph.getPowerBalance();
-                produced = graph.getLastPowerProduced();
-                needed = graph.getLastPowerNeeded();
+
+                // PowerGraph отдаёт значения за тик -> переводим в /с (×60)
+                balance = graph.getPowerBalance() * 60f;
+                produced = graph.getLastPowerProduced() * 60f;
+                needed = graph.getLastPowerNeeded() * 60f;
+
+                // stored/capacity уже абсолютные (не умножаем)
                 stored = graph.getLastPowerStored();
                 capacity = graph.getLastCapacity();
             } else {
