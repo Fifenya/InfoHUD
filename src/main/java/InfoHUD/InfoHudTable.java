@@ -124,6 +124,12 @@ public class InfoHudTable extends Table {
     private void checkWarning() {
         if (InfoHUDMod.warning == null) return;
 
+        // Вне игры или на паузе тревога всегда выключена
+        if (!Vars.state.isGame() || Vars.state.isPaused()) {
+            InfoHUDMod.warning.setWarningActive(false);
+            return;
+        }
+
         boolean shouldWarn = false;
         float thresholdPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
 

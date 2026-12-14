@@ -62,7 +62,7 @@ public class InfoWarningTable extends Table {
     public boolean testSound() {
         if (warnSound == null) loadSound();
         if (warnSound != null) {
-            warnSound.stop(); // сброс предыдущего
+            warnSound.stop();
             warnSound.play(1f);
             Log.info("[InfoHUD] Тест звука");
             return true;
@@ -86,11 +86,20 @@ public class InfoWarningTable extends Table {
         }
     }
 
+    /** Принудительная остановка тревоги и звука (при выходе в меню, паузе и т.д.) */
+    public void forceStop() {
+        if (!warningActive && soundTask == null) return;
+        Log.info("[InfoHUD] Принудительная остановка тревоги");
+        warningActive = false;
+        stopSoundTimer();
+        if (warnSound != null) warnSound.stop();
+        visible = false;
+    }
+
     private void playSirenNow() {
         if (warnSound == null) loadSound();
         if (warnSound != null) {
             float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-            // Ключевой момент: останавливаем предыдущее воспроизведение
             warnSound.stop();
             warnSound.play(vol);
             Log.info("[InfoHUD] Сирена play(vol=@)", vol);
@@ -101,7 +110,6 @@ public class InfoWarningTable extends Table {
 
     private void startSoundTimer() {
         stopSoundTimer();
-        // Интервал настраиваемый, по умолчанию 8 секунд
         float interval = Core.settings.getInt("infohud.sirenInterval", 8);
         if (interval < 1f) interval = 1f;
         soundTask = Timer.schedule(() -> {

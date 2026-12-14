@@ -9,6 +9,7 @@ import arc.scene.ui.layout.Table;
 import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.game.EventType.ClientLoadEvent;
+import mindustry.game.EventType.StateChangeEvent;
 import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Icon;
 import mindustry.graphics.Pal;
@@ -81,9 +82,15 @@ public class InfoHUDMod extends Mod {
             });
         });
 
+        // При любом изменении состояния игры (меню, пауза, конец игры) останавливаем тревогу
+        Events.on(StateChangeEvent.class, e -> {
+            if (warning != null) warning.forceStop();
+        });
+
         Events.on(WorldLoadEvent.class, e -> {
             InfoSensorManager.sensors.clear();
             InfoResourceManager.reset();
+            if (warning != null) warning.forceStop();
         });
     }
 
