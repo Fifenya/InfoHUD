@@ -237,7 +237,6 @@ public class InfoHudTable extends Table {
                             + " (" + Math.round(pct) + "%)")).left().row();
                     } else {
                         Table row = new Table();
-                        row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         row.add(new Label((sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
                             .color(balColor).padRight(8f);
                         row.add(new Label(fmt(sensor.stored) + "/" + fmt(sensor.capacity)
