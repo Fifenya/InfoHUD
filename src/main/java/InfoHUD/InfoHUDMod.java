@@ -2,6 +2,7 @@ package InfoHUD;
 
 import arc.Core;
 import arc.Events;
+import arc.graphics.Color;
 import arc.scene.ui.CheckBox;
 import arc.scene.ui.Dialog;
 import arc.scene.ui.Label;
@@ -11,23 +12,25 @@ import mindustry.Vars;
 import mindustry.game.EventType.ClientLoadEvent;
 import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Icon;
+import mindustry.graphics.Pal;
 import mindustry.mod.Mod;
-import mindustry.ui.Styles;
 
 public class InfoHUDMod extends Mod {
     public static InfoHudTable hud;
     public static InfoWarningTable warning;
 
+    public interface IntToString {
+        String get(int value);
+    }
+
     @Override
     public void init() {
         Vars.ui.settings.addCategory("Инфо HUD", Icon.settings, table -> {
-            // 1. Включение HUD
             CheckBox enabled = new CheckBox("Показывать HUD");
             enabled.setChecked(Core.settings.getBool("infohud.enabled", true));
             enabled.changed(() -> Core.settings.put("infohud.enabled", enabled.isChecked()));
             table.add(enabled).left().row();
 
-            // 2. Ползунки с отображением текущего значения
             addSliderWithValue(table, "Интервал обновления", 1, 20, 1,
                 "infohud.updateInterval", 5, s -> (s / 10f) + "с");
             addSliderWithValue(table, "Порог низкого заряда", 5, 50, 1,
@@ -37,7 +40,6 @@ public class InfoHUDMod extends Mod {
             addSliderWithValue(table, "Размер HUD", 50, 200, 5,
                 "infohud.scale", 100, s -> s + "%");
 
-            // 3. Кнопка редактирования положения HUD
             table.add(new Label("Положение HUD")).left().padTop(8).row();
             table.button("Редактировать положение", () -> showPositionEditor()).width(220f).left().row();
         });
@@ -60,17 +62,17 @@ public class InfoHUDMod extends Mod {
 
     private void addSliderWithValue(Table table, String label,
                                     int min, int max, int step, String key, int def,
-                                    arc.func.Intp format) {
+                                    IntToString format) {
         table.add(new Label(label)).left().padTop(6).row();
 
         Slider slider = new Slider(min, max, step, false);
         slider.setValue(Core.settings.getInt(key, def));
 
-        Label valueLabel = new Label(format.get((int)slider.getValue()));
-        valueLabel.setColor(Styles.accentColor);
+        Label valueLabel = new Label(format.get((int) slider.getValue()));
+        valueLabel.setColor(Pal.accent);
 
         slider.changed(() -> {
-            int val = (int)slider.getValue();
+            int val = (int) slider.getValue();
             Core.settings.put(key, val);
             valueLabel.setText(format.get(val));
         });
@@ -82,13 +84,11 @@ public class InfoHUDMod extends Mod {
     }
 
     private void showPositionEditor() {
-        // Скрываем меню паузы
         boolean wasPaused = Vars.state.isPaused();
         if (wasPaused) {
             Vars.state.set(mindustry.core.GameState.State.playing);
         }
 
-        // Включаем режим редактирования
         InfoHUDMod.hud.editMode = true;
 
         Dialog dialog = new Dialog("Редактирование HUD");
@@ -96,8 +96,8 @@ public class InfoHUDMod extends Mod {
         dialog.cont.add(new Label("По завершении нажмите «Готово».")).pad(10).row();
         dialog.buttons.button("Готово", () -> {
             InfoHUDMod.hud.editMode = false;
-            Core.settings.put("infohud.posX", (int)InfoHUDMod.hud.getX());
-            Core.settings.put("infohud.posY", (int)InfoHUDMod.hud.getY());
+            Core.settings.put("infohud.posX", (int) InfoHUDMod.hud.x);
+            Core.settings.put("infohud.posY", (int) InfoHUDMod.hud.y);
             if (wasPaused) {
                 Vars.state.set(mindustry.core.GameState.State.paused);
             }

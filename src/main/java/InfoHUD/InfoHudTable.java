@@ -2,7 +2,9 @@ package InfoHUD;
 
 import arc.Core;
 import arc.graphics.Color;
-import arc.input.Touchable;
+import arc.input.KeyCode;
+import arc.scene.event.InputEvent;
+import arc.scene.event.InputListener;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
 import mindustry.ui.Styles;
@@ -10,13 +12,46 @@ import mindustry.ui.Styles;
 public class InfoHudTable extends Table {
     private float updateTimer = 0f;
     public boolean editMode = false;
-    private float lastX, lastY;
+    private float dragOffsetX, dragOffsetY;
+    private boolean dragging = false;
 
     public InfoHudTable() {
         background(Styles.black6);
         visible = Core.settings.getBool("infohud.enabled", true);
         pack();
         applyTransform();
+
+        addListener(new InputListener() {
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button) {
+                if (editMode) {
+                    dragOffsetX = x;
+                    dragOffsetY = y;
+                    dragging = true;
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void touchDragged(InputEvent event, float x, float y, int pointer) {
+                if (editMode && dragging) {
+                    setPosition(InfoHudTable.this.x + x - dragOffsetX,
+                                InfoHudTable.this.y + y - dragOffsetY);
+                    dragOffsetX = x;
+                    dragOffsetY = y;
+                }
+            }
+
+            @Override
+            public void touchUp(InputEvent event, float x, float y, int pointer, KeyCode button) {
+                if (editMode && dragging) {
+                    dragging = false;
+                    Core.settings.put("infohud.posX", (int) InfoHudTable.this.x);
+                    Core.settings.put("infohud.posY", (int) InfoHudTable.this.y);
+                }
+            }
+        });
     }
 
     private void applyTransform() {
@@ -34,14 +69,7 @@ public class InfoHudTable extends Table {
         visible = Core.settings.getBool("infohud.enabled", true);
         if (!visible) return;
 
-        if (editMode) {
-            // В режиме редактирования HUD можно перетаскивать
-            if (Core.input.isTouched()) {
-                lastX = getX();
-                lastY = getY();
-                // Перемещение будет обработано в методе handleTouch
-            }
-        } else {
+        if (!editMode) {
             applyTransform();
         }
 
@@ -106,34 +134,5 @@ public class InfoHudTable extends Table {
         }
 
         pack();
-    }
-
-    // Для перетаскивания в режиме редактирования
-    @Override
-    public boolean touchDown(float x, float y, int pointer, int button) {
-        if (editMode) {
-            lastX = x - getX();
-            lastY = y - getY();
-            return true;
-        }
-        return super.touchDown(x, y, pointer, button);
-    }
-
-    @Override
-    public void touchDragged(float x, float y, int pointer) {
-        if (editMode) {
-            setPosition(x - lastX, y - lastY);
-        } else {
-            super.touchDragged(x, y, pointer);
-        }
-    }
-
-    @Override
-    public void touchUp(float x, float y, int pointer, int button) {
-        if (editMode) {
-            Core.settings.put("infohud.posX", (int)getX());
-            Core.settings.put("infohud.posY", (int)getY());
-        }
-        super.touchUp(x, y, pointer, button);
     }
 }
