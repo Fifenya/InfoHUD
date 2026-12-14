@@ -3,20 +3,25 @@ package InfoHUD;
 import arc.Core;
 import arc.graphics.Color;
 import arc.input.KeyCode;
+import arc.math.Mathf;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
+import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
+import arc.util.Tmp;
+import mindustry.graphics.Pal;
 import mindustry.ui.Styles;
 
 public class InfoHudTable extends Table {
     private float updateTimer = 0f;
     public boolean editMode = false;
-    private float dragOffsetX, dragOffsetY;
-    private boolean dragging = false;
+    private float dragParentX, dragParentY;
+    private float dragStartX, dragStartY;
 
     public InfoHudTable() {
         background(Styles.black6);
+        touchable = Touchable.disabled;
         visible = Core.settings.getBool("infohud.enabled", true);
         pack();
         applyTransform();
@@ -24,10 +29,13 @@ public class InfoHudTable extends Table {
         addListener(new InputListener() {
             @Override
             public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button) {
-                if (editMode) {
-                    dragOffsetX = x;
-                    dragOffsetY = y;
-                    dragging = true;
+                if (editMode && parent != null) {
+                    Tmp.v1.set(event.stageX, event.stageY);
+                    parent.stageToLocalCoordinates(Tmp.v1);
+                    dragParentX = Tmp.v1.x;
+                    dragParentY = Tmp.v1.y;
+                    dragStartX = InfoHudTable.this.x;
+                    dragStartY = InfoHudTable.this.y;
                     return true;
                 }
                 return false;
@@ -35,23 +43,43 @@ public class InfoHudTable extends Table {
 
             @Override
             public void touchDragged(InputEvent event, float x, float y, int pointer) {
-                if (editMode && dragging) {
-                    setPosition(InfoHudTable.this.x + x - dragOffsetX,
-                                InfoHudTable.this.y + y - dragOffsetY);
-                    dragOffsetX = x;
-                    dragOffsetY = y;
+                if (editMode && parent != null) {
+                    Tmp.v1.set(event.stageX, event.stageY);
+                    parent.stageToLocalCoordinates(Tmp.v1);
+                    float newX = dragStartX + (Tmp.v1.x - dragParentX);
+                    float newY = dragStartY + (Tmp.v1.y - dragParentY);
+                    setPosition(newX, newY);
                 }
             }
 
             @Override
             public void touchUp(InputEvent event, float x, float y, int pointer, KeyCode button) {
-                if (editMode && dragging) {
-                    dragging = false;
+                if (editMode) {
                     Core.settings.put("infohud.posX", (int) InfoHudTable.this.x);
                     Core.settings.put("infohud.posY", (int) InfoHudTable.this.y);
                 }
             }
         });
+    }
+
+    public void startEdit() {
+        editMode = true;
+        visible = true;
+        touchable = Touchable.enabled;
+        setBackground(Tex.whiteui.tint(Pal.accent.cpy().a(0.35f)));
+        margin(8f);
+        pack();
+        rebuild();
+        toFront();
+    }
+
+    public void stopEdit() {
+        editMode = false;
+        touchable = Touchable.disabled;
+        setBackground(Styles.black6);
+        margin(0f);
+        pack();
+        applyTransform();
     }
 
     private void applyTransform() {
@@ -66,7 +94,7 @@ public class InfoHudTable extends Table {
     public void act(float delta) {
         super.act(delta);
 
-        visible = Core.settings.getBool("infohud.enabled", true);
+        visible = editMode || Core.settings.getBool("infohud.enabled", true);
         if (!visible) return;
 
         if (!editMode) {
@@ -95,6 +123,12 @@ public class InfoHudTable extends Table {
 
     private void rebuild() {
         clearChildren();
+
+        if (editMode) {
+            Label hint = new Label("✎ ПЕРЕТАЩИТЕ HUD");
+            hint.setColor(Pal.accent);
+            add(hint).left().padBottom(4).row();
+        }
 
         var list = InfoSensorManager.activeUnique();
 

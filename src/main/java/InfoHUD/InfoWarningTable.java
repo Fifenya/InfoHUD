@@ -1,6 +1,7 @@
 package InfoHUD;
 
 import arc.Core;
+import arc.audio.AudioSource;
 import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.math.Mathf;
@@ -14,6 +15,7 @@ import mindustry.Vars;
 import mindustry.ui.Styles;
 
 public class InfoWarningTable extends Table {
+    private AudioSource warnSource;
     private Sound warnSound;
     private boolean warningActive = false;
     private boolean soundPlaying = false;
@@ -44,14 +46,42 @@ public class InfoWarningTable extends Table {
         for (String n : names) {
             var fh = Vars.tree.get(n);
             if (fh.exists()) {
-                warnSound = Core.audio.newSound(fh);
-                Log.info("[InfoHUD] Звук найден и загружен: @", n);
-                break;
+                try {
+                    warnSource = Core.audio.newAudioSource(fh);
+                } catch (Throwable t) {
+                    Log.warn("[InfoHUD] Ошибка newAudioSource: @", t.getMessage());
+                }
+                if (warnSource != null) {
+                    Log.info("[InfoHUD] AudioSource загружен: @", n);
+                    return;
+                }
+                try {
+                    warnSound = Core.audio.newSound(fh);
+                } catch (Throwable t) {
+                    Log.warn("[InfoHUD] Ошибка newSound: @", t.getMessage());
+                }
+                if (warnSound != null) {
+                    Log.info("[InfoHUD] Sound загружен: @", n);
+                    return;
+                }
             }
         }
-        if (warnSound == null) {
-            Log.warn("[InfoHUD] Звуковой файл warning.(ogg/mp3/wav) не найден в sound/ или sounds/");
+        Log.warn("[InfoHUD] Звуковой файл warning не найден в sound/ или sounds/");
+    }
+
+    public boolean testSound() {
+        if (warnSource == null && warnSound == null) loadSound();
+        if (warnSource != null) {
+            Core.audio.play(warnSource, 1f, 1f, 0f, false);
+            Log.info("[InfoHUD] Тест звука (AudioSource)");
+            return true;
         }
+        if (warnSound != null) {
+            warnSound.play(1f);
+            Log.info("[InfoHUD] Тест звука (Sound)");
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -96,18 +126,29 @@ public class InfoWarningTable extends Table {
         warningActive = true;
         visible = true;
         Log.info("[InfoHUD] Тревога активирована");
-        if (warnSound != null && !soundPlaying) {
+        if (!soundPlaying) {
             float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-            warnSound.loop(vol);
-            soundPlaying = true;
+            if (warnSource != null) {
+                Core.audio.play(warnSource, vol, 1f, 0f, true);
+                soundPlaying = true;
+                Log.info("[InfoHUD] Запуск сирены (AudioSource loop)");
+            } else if (warnSound != null) {
+                warnSound.loop(vol);
+                soundPlaying = true;
+                Log.info("[InfoHUD] Запуск сирены (Sound loop)");
+            }
         }
     }
 
     private void stopWarning() {
         warningActive = false;
         visible = false;
-        if (soundPlaying && warnSound != null) {
-            warnSound.stop();
+        if (soundPlaying) {
+            if (warnSource != null) {
+                Core.audio.stop(warnSource);
+            } else if (warnSound != null) {
+                warnSound.stop();
+            }
             soundPlaying = false;
         }
     }

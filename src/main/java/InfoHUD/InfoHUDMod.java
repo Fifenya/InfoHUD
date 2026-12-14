@@ -2,22 +2,23 @@ package InfoHUD;
 
 import arc.Core;
 import arc.Events;
-import arc.graphics.Color;
 import arc.scene.ui.CheckBox;
-import arc.scene.ui.Dialog;
 import arc.scene.ui.Label;
 import arc.scene.ui.Slider;
 import arc.scene.ui.layout.Table;
 import mindustry.Vars;
+import mindustry.core.GameState;
 import mindustry.game.EventType.ClientLoadEvent;
 import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Icon;
 import mindustry.graphics.Pal;
 import mindustry.mod.Mod;
+import mindustry.ui.Styles;
 
 public class InfoHUDMod extends Mod {
     public static InfoHudTable hud;
     public static InfoWarningTable warning;
+    private static Table editBar;
 
     public interface IntToString {
         String get(int value);
@@ -39,6 +40,11 @@ public class InfoHUDMod extends Mod {
                 "infohud.warningVolume", 70, s -> s + "%");
             addSliderWithValue(table, "Размер HUD", 50, 200, 5,
                 "infohud.scale", 100, s -> s + "%");
+
+            table.button("Проверить звук сирены", () -> {
+                boolean ok = warning != null && warning.testSound();
+                Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sound/warning.ogg)", 2f);
+            }).width(220f).left().padTop(6).row();
 
             table.add(new Label("Положение HUD")).left().padTop(8).row();
             table.button("Редактировать положение", () -> showPositionEditor()).width(220f).left().row();
@@ -84,26 +90,48 @@ public class InfoHUDMod extends Mod {
     }
 
     private void showPositionEditor() {
-        boolean wasPaused = Vars.state.isPaused();
-        if (wasPaused) {
-            Vars.state.set(mindustry.core.GameState.State.playing);
+        if (!Vars.state.isGame()) {
+            Vars.ui.showInfoToast("Запустите игру, чтобы редактировать HUD", 3f);
+            return;
         }
 
-        InfoHUDMod.hud.editMode = true;
+        Vars.ui.settings.hide();
+        Vars.ui.paused.hide();
+        if (Vars.state.isPaused()) {
+            Vars.state.set(GameState.State.playing);
+        }
 
-        Dialog dialog = new Dialog("Редактирование HUD");
-        dialog.cont.add(new Label("Перетаскивайте HUD пальцем по экрану.")).pad(10).row();
-        dialog.cont.add(new Label("По завершении нажмите «Готово».")).pad(10).row();
-        dialog.buttons.button("Готово", () -> {
-            InfoHUDMod.hud.editMode = false;
-            Core.settings.put("infohud.posX", (int) InfoHUDMod.hud.x);
-            Core.settings.put("infohud.posY", (int) InfoHUDMod.hud.y);
-            if (wasPaused) {
-                Vars.state.set(mindustry.core.GameState.State.paused);
+        if (hud == null) {
+            hud = new InfoHudTable();
+            Vars.ui.hudGroup.addChild(hud);
+        }
+
+        hud.startEdit();
+
+        if (editBar != null) editBar.remove();
+        editBar = new Table();
+        editBar.background(Styles.black6);
+        editBar.margin(8f);
+        editBar.add(new Label("Перетащите HUD")).color(Pal.accent).padRight(12f);
+        editBar.button("Сохранить", () -> {
+            if (hud != null) {
+                Core.settings.put("infohud.posX", (int) hud.x);
+                Core.settings.put("infohud.posY", (int) hud.y);
+                hud.stopEdit();
             }
-            dialog.hide();
-        }).size(120, 50);
+            if (editBar != null) {
+                editBar.remove();
+                editBar = null;
+            }
+            Vars.ui.showInfoToast("Положение HUD сохранено", 2f);
+        }).size(130f, 48f);
 
-        dialog.show();
+        editBar.pack();
+        editBar.setPosition(
+            Core.graphics.getWidth() / 2f - editBar.getWidth() / 2f,
+            Core.graphics.getHeight() - 180f
+        );
+        Vars.ui.hudGroup.addChild(editBar);
+        editBar.toFront();
     }
 }
