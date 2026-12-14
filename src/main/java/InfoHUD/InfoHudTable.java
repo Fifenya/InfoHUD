@@ -124,7 +124,6 @@ public class InfoHudTable extends Table {
     private void checkWarning() {
         if (InfoHUDMod.warning == null) return;
 
-        // Вне игры или на паузе тревога всегда выключена
         if (!Vars.state.isGame() || Vars.state.isPaused()) {
             InfoHUDMod.warning.setWarningActive(false);
             return;
@@ -239,7 +238,7 @@ public class InfoHudTable extends Table {
                         row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         row.add(new Label((sensor.balance >= 0 ? "+" : "") + fmt(sensor.balance) + "/с"))
                             .color(balColor).padRight(8f);
-                        row.add(new Label(fmt(sensor.stored) + "/" + fmt(sensor.capacity)
+                        row.add(new Label(fmt(sensor.stored) + " / " + fmt(sensor.capacity)
                             + " (" + Math.round(pct) + "%)")).color(Color.lightGray);
                         add(row).left().row();
                     }
@@ -276,7 +275,6 @@ public class InfoHudTable extends Table {
 
                     if (template == 2) {
                         Table row = new Table();
-                        row.add(new Image(Icon.power)).size(22f).padRight(4f);
                         TextureRegionDrawable iconDrawable = item.fullIcon != null
                             ? new TextureRegionDrawable(item.fullIcon)
                             : new TextureRegionDrawable(item.uiIcon);
