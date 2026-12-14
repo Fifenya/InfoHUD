@@ -4,6 +4,7 @@ import arc.Core;
 import arc.Events;
 import mindustry.Vars;
 import mindustry.game.EventType.ClientLoadEvent;
+import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Icon;
 import mindustry.mod.Mod;
 
@@ -24,5 +25,8 @@ public class InfoHUDMod extends Mod {
                 hud.toFront();
             });
         });
+
+        // Очищаем старые датчики при загрузке нового мира
+        Events.on(WorldLoadEvent.class, e -> InfoSensorManager.sensors.clear());
     }
 }
