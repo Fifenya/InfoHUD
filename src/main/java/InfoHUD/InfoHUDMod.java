@@ -14,7 +14,7 @@ public class InfoHUDMod extends Mod {
 
     @Override
     public void init() {
-        Vars.ui.settings.addCategory(Core.bundle.get("infohud.category", "Info HUD"), Icon.settings, table -> {
+        Vars.ui.settings.addCategory(Core.bundle.get("infohud.category", "Инфо HUD"), Icon.settings, table -> {
             table.checkPref("infohud.enabled", true);
             table.sliderPref("infohud.updateInterval", 5, 1, 20, s -> (s / 10f) + "s");
             table.sliderPref("infohud.lowBattery", 15, 5, 50, s -> s + "%");

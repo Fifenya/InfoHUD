@@ -38,7 +38,10 @@ public class InfoWarningTable extends Table {
     }
 
     public void loadSound() {
-        String[] names = {"sounds/warning.ogg", "sounds/warning.mp3", "sounds/warning.wav"};
+        String[] names = {
+            "sound/warning.ogg", "sound/warning.mp3", "sound/warning.wav",
+            "sounds/warning.ogg", "sounds/warning.mp3", "sounds/warning.wav"
+        };
         for (String n : names) {
             var fh = Vars.tree.get(n);
             if (fh.exists()) {
@@ -48,7 +51,7 @@ public class InfoWarningTable extends Table {
             }
         }
         if (warnSound == null) {
-            Log.warn("[InfoHUD] Звуковой файл warning.(ogg/mp3/wav) не найден в sounds/");
+            Log.warn("[InfoHUD] Звуковой файл warning.(ogg/mp3/wav) не найден в sound/ или sounds/");
         }
     }
 

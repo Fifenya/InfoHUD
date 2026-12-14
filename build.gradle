@@ -27,9 +27,12 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from('src/main/resources') {
         include 'mod.json'
+        include 'bundle.properties'
+        include 'bundle_ru.properties'
         include 'bundle/**'
         include 'content/**'
         include 'sprites/**'
+        include 'sound/**'
         include 'sounds/**'
     }
 }
