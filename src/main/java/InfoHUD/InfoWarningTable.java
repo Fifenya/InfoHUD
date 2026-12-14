@@ -38,21 +38,24 @@ public class InfoWarningTable extends Table {
     }
 
     public void loadSound() {
-        String[] names = {"warning", "sound/warning", "sounds/warning"};
-        for (String n : names) {
-            try {
-                warnSound = Vars.tree.loadSound(n);
-                if (warnSound != null) {
-                    Log.info("[InfoHUD] Звук загружен: @", n);
-                    return;
+        String[] paths = {
+            "sounds/warning.ogg", "sounds/warning.mp3", "sounds/warning.wav"
+        };
+        for (String p : paths) {
+            var fh = Vars.tree.get(p);
+            if (fh.exists()) {
+                try {
+                    warnSound = Core.audio.newSound(fh);
+                    if (warnSound != null) {
+                        Log.info("[InfoHUD] Звук загружен: @", p);
+                        return;
+                    }
+                } catch (Throwable t) {
+                    Log.warn("[InfoHUD] Ошибка загрузки @: @", p, t.getMessage());
                 }
-            } catch (Throwable t) {
-                Log.warn("[InfoHUD] Ошибка загрузки звука @: @", n, t.getMessage());
             }
         }
-        if (warnSound == null) {
-            Log.warn("[InfoHUD] Звуковой файл warning не найден в sound/ или sounds/");
-        }
+        Log.warn("[InfoHUD] Звуковой файл не найден в sounds/warning.(ogg|mp3|wav)");
     }
 
     public boolean testSound() {
@@ -65,63 +68,42 @@ public class InfoWarningTable extends Table {
         return false;
     }
 
+    public void setWarningActive(boolean active) {
+        if (active == warningActive) return;
+        warningActive = active;
+
+        if (active) {
+            Log.info("[InfoHUD] Тревога активирована");
+            soundTimer = SOUND_INTERVAL;
+        } else {
+            Log.info("[InfoHUD] Тревога деактивирована");
+            soundTimer = 0f;
+            visible = false;
+        }
+    }
+
     @Override
     public void act(float delta) {
         super.act(delta);
 
-        boolean enabled = Core.settings.getBool("infohud.enabled", true);
-        boolean inGame = Vars.state.isGame() && !Vars.state.isPaused();
-
-        if (!enabled || !inGame) {
-            stopWarning();
+        if (!warningActive) {
+            visible = false;
             return;
         }
 
-        float thresholdPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
-        boolean shouldWarn = false;
+        float pulse = 0.55f + 0.45f * Mathf.absin(Time.time / 180f, 1f);
+        Tmp.c1.set(Color.scarlet).a(pulse);
+        warnLabel.setColor(Tmp.c1);
+        visible = true;
 
-        for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
-            if (s == null || !s.connected) continue;
-
-            boolean lowCharge = s.capacity <= 0f || (s.stored / s.capacity) <= thresholdPct;
-            boolean negative = s.balance < -0.01f;
-
-            if (lowCharge && negative) {
-                shouldWarn = true;
-                break;
+        if (warnSound != null) {
+            soundTimer += delta;
+            if (soundTimer >= SOUND_INTERVAL) {
+                soundTimer = 0f;
+                float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+                warnSound.play(vol);
+                Log.info("[InfoHUD] Сирена play(vol=@)", vol);
             }
         }
-
-        if (shouldWarn) {
-            if (!warningActive) {
-                warningActive = true;
-                Log.info("[InfoHUD] Тревога активирована");
-            }
-            float pulse = 0.55f + 0.45f * Mathf.absin(Time.time / 180f, 1f);
-            Tmp.c1.set(Color.scarlet).a(pulse);
-            warnLabel.setColor(Tmp.c1);
-            visible = true;
-
-            if (warnSound != null) {
-                soundTimer += delta;
-                if (soundTimer >= SOUND_INTERVAL) {
-                    soundTimer = 0f;
-                    float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
-                    warnSound.play(vol);
-                    Log.info("[InfoHUD] Воспроизведение сирены, громкость: @", vol);
-                }
-            }
-        } else {
-            stopWarning();
-        }
-    }
-
-    private void stopWarning() {
-        if (warningActive) {
-            Log.info("[InfoHUD] Тревога деактивирована");
-        }
-        warningActive = false;
-        visible = false;
-        soundTimer = 0f;
     }
 }

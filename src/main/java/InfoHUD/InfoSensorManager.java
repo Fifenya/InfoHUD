@@ -14,7 +14,6 @@ public class InfoSensorManager {
         sensors.remove(build, true);
     }
 
-    // Оставляет только валидные датчики и убирает дубли по одной и той же энергосети
     public static Seq<InfoSensorBlock.InfoSensorBuild> activeUnique() {
         sensors.removeAll(s -> s == null || s.tile == null || !s.isValid());
 

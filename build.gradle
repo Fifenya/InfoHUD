@@ -29,11 +29,9 @@ jar {
         include 'mod.json'
         include 'bundle.properties'
         include 'bundle_ru.properties'
-        include 'bundle_ru_RU.properties'
         include 'bundle/**'
         include 'content/**'
         include 'sprites/**'
-        include 'sound/**'
         include 'sounds/**'
     }
 }

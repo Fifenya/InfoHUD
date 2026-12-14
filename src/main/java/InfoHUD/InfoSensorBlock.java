@@ -19,6 +19,10 @@ public class InfoSensorBlock extends PowerBlock {
         outputsPower = true;
         update = true;
         buildType = InfoSensorBuild::new;
+        localizedName = Core.bundle.get("block.info-hud-info-sensor.name", "Датчик энергии");
+        if (localizedName == null || localizedName.startsWith("block.")) {
+            localizedName = "Датчик энергии";
+        }
     }
 
     public class InfoSensorBuild extends Building {
@@ -47,12 +51,10 @@ public class InfoSensorBlock extends PowerBlock {
             }
         }
 
-        // Возвращаем текущее имя как конфигурацию (для копирования)
         public Object config() {
             return customName;
         }
 
-        // В v8 configured принимает Unit и Object
         public void configured(Unit builder, Object value) {
             if (value instanceof String str) {
                 customName = str;
@@ -62,7 +64,6 @@ public class InfoSensorBlock extends PowerBlock {
         @Override
         public void buildConfiguration(Table table) {
             table.button(Icon.pencil, Styles.cleari, () -> {
-                // v8: showTextInput(title, text, textLength, def, confirmed)
                 Vars.ui.showTextInput("Название датчика", customName, 32, customName, str -> {
                     configure(str);
                 });

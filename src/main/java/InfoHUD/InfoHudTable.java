@@ -121,11 +121,33 @@ public class InfoHudTable extends Table {
         setPosition(x, y);
     }
 
+    private void checkWarning() {
+        if (InfoHUDMod.warning == null) return;
+
+        boolean shouldWarn = false;
+        float thresholdPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
+
+        for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
+            if (s == null || !s.connected) continue;
+
+            boolean lowCharge = s.capacity <= 0f || (s.stored / s.capacity) <= thresholdPct;
+            boolean negative = s.balance < -0.01f;
+
+            if (lowCharge && negative) {
+                shouldWarn = true;
+                break;
+            }
+        }
+
+        InfoHUDMod.warning.setWarningActive(shouldWarn);
+    }
+
     @Override
     public void act(float delta) {
         super.act(delta);
 
         InfoResourceManager.update(delta);
+        checkWarning();
 
         visible = editMode || Core.settings.getBool("infohud.enabled", true);
         if (!visible) return;
@@ -175,7 +197,7 @@ public class InfoHudTable extends Table {
 
                 String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
                     ? sensor.customName
-                    : sensor.block.localizedName;
+                    : "Датчик энергии";
 
                 if (template == 2) {
                     add(new Image(Icon.power)).size(24f).padRight(4f);
