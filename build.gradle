@@ -3,9 +3,14 @@ plugins {
 }
 
 repositories {
-    mavenCentral()
     maven { url 'https://raw.githubusercontent.com/Zelaux/MindustryRepo/master/repository' }
     maven { url 'https://jitpack.io' }
+    mavenCentral {
+        content {
+            includeGroup 'at.yawk.lz4'
+            includeGroup 'org.lz4'
+        }
+    }
 }
 
 dependencies {
@@ -15,4 +20,15 @@ dependencies {
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+}
+
+jar {
+    archiveFileName = 'InfoHUD.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from('src/main/resources') {
+        include 'mod.json'
+        include 'bundle/**'
+        include 'content/**'
+        include 'sprites/**'
+    }
 }

@@ -1,12 +1,12 @@
 {
   "type": "InfoHUD.InfoSensorBlock",
-  "name": "Info Sensor",
+  "name": "info-sensor",
   "size": 1,
   "health": 40,
   "category": "power",
   "requirements": ["copper/10", "silicon/5"],
   "buildVisibility": "shown",
+  "alwaysUnlocked": true,
   "maxNodes": 1,
-  "laserRange": 6,
-  "research": "power-node"
+  "laserRange": 6
 }

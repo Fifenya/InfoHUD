@@ -1,6 +1,0 @@
-name: Info HUD
-author: Fifenya
-description: Adds a power sensor block that displays grid stats on HUD.
-version: 1.0
-minGameVersion: 160
-repo: Fifenya/InfoHUD

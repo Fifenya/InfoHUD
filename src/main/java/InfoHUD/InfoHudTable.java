@@ -10,8 +10,9 @@ public class InfoHudTable extends Table {
 
     public InfoHudTable() {
         background(Styles.black6);
-        setPosition(100, 100);
         visible = Core.settings.getBool("infohud.enabled", true);
+        pack();
+        setPosition(100, 100);
     }
 
     @Override
@@ -19,6 +20,7 @@ public class InfoHudTable extends Table {
         super.act(delta);
 
         visible = Core.settings.getBool("infohud.enabled", true);
+        if (!visible) return;
 
         float interval = Core.settings.getInt("infohud.updateInterval", 5) / 10f;
         updateTimer += delta;
@@ -33,18 +35,19 @@ public class InfoHudTable extends Table {
 
         if (InfoSensorManager.sensors.size == 0) {
             add(new Label("Нет датчиков энергии")).left().row();
-            return;
+        } else {
+            for (InfoSensorBlock.InfoSensorBuild sensor : InfoSensorManager.sensors) {
+                if (sensor == null || sensor.block == null) continue;
+
+                add(new Label(sensor.block.localizedName)).left().row();
+                add(new Label("Баланс: " + Math.round(sensor.balance))).left().row();
+                add(new Label("Произведено: " + Math.round(sensor.produced))).left().row();
+                add(new Label("Нужно: " + Math.round(sensor.needed))).left().row();
+                add(new Label("Хранение: " + Math.round(sensor.stored) + " / " + Math.round(sensor.capacity))).left().row();
+                add(new Label("")).row();
+            }
         }
 
-        for (InfoSensorBlock.InfoSensorBuild sensor : InfoSensorManager.sensors) {
-            if (sensor == null || sensor.block == null) continue;
-
-            add(new Label(sensor.block.localizedName)).left().row();
-            add(new Label("Баланс: " + Math.round(sensor.balance))).left().row();
-            add(new Label("Произведено: " + Math.round(sensor.produced))).left().row();
-            add(new Label("Нужно: " + Math.round(sensor.needed))).left().row();
-            add(new Label("Хранение: " + Math.round(sensor.stored) + " / " + Math.round(sensor.capacity))).left().row();
-            add(new Label("")).row();
-        }
+        pack(); // обязательно, чтобы Table получил размер по содержимому
     }
 }
