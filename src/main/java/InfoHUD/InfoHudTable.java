@@ -2,12 +2,15 @@ package InfoHUD;
 
 import arc.Core;
 import arc.graphics.Color;
+import arc.input.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
 import mindustry.ui.Styles;
 
 public class InfoHudTable extends Table {
     private float updateTimer = 0f;
+    public boolean editMode = false;
+    private float lastX, lastY;
 
     public InfoHudTable() {
         background(Styles.black6);
@@ -29,8 +32,18 @@ public class InfoHudTable extends Table {
         super.act(delta);
 
         visible = Core.settings.getBool("infohud.enabled", true);
-        applyTransform();
         if (!visible) return;
+
+        if (editMode) {
+            // В режиме редактирования HUD можно перетаскивать
+            if (Core.input.isTouched()) {
+                lastX = getX();
+                lastY = getY();
+                // Перемещение будет обработано в методе handleTouch
+            }
+        } else {
+            applyTransform();
+        }
 
         float interval = Core.settings.getInt("infohud.updateInterval", 5) / 10f;
         updateTimer += delta;
@@ -68,7 +81,7 @@ public class InfoHudTable extends Table {
 
             String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
                 ? sensor.customName
-                : sensor.block.localizedName; // <-- поле, без скобок
+                : sensor.block.localizedName;
 
             Label title = new Label(titleText);
             title.setColor(Color.orange);
@@ -93,5 +106,34 @@ public class InfoHudTable extends Table {
         }
 
         pack();
+    }
+
+    // Для перетаскивания в режиме редактирования
+    @Override
+    public boolean touchDown(float x, float y, int pointer, int button) {
+        if (editMode) {
+            lastX = x - getX();
+            lastY = y - getY();
+            return true;
+        }
+        return super.touchDown(x, y, pointer, button);
+    }
+
+    @Override
+    public void touchDragged(float x, float y, int pointer) {
+        if (editMode) {
+            setPosition(x - lastX, y - lastY);
+        } else {
+            super.touchDragged(x, y, pointer);
+        }
+    }
+
+    @Override
+    public void touchUp(float x, float y, int pointer, int button) {
+        if (editMode) {
+            Core.settings.put("infohud.posX", (int)getX());
+            Core.settings.put("infohud.posY", (int)getY());
+        }
+        super.touchUp(x, y, pointer, button);
     }
 }
