@@ -13,7 +13,15 @@ public class InfoHudTable extends Table {
         background(Styles.black6);
         visible = Core.settings.getBool("infohud.enabled", true);
         pack();
-        setPosition(100, 100);
+        applyTransform();
+    }
+
+    private void applyTransform() {
+        setPosition(
+            Core.settings.getInt("infohud.posX", 100),
+            Core.settings.getInt("infohud.posY", 100)
+        );
+        setScale(Core.settings.getInt("infohud.scale", 100) / 100f);
     }
 
     @Override
@@ -21,6 +29,7 @@ public class InfoHudTable extends Table {
         super.act(delta);
 
         visible = Core.settings.getBool("infohud.enabled", true);
+        applyTransform();
         if (!visible) return;
 
         float interval = Core.settings.getInt("infohud.updateInterval", 5) / 10f;
@@ -57,7 +66,11 @@ public class InfoHudTable extends Table {
         for (InfoSensorBlock.InfoSensorBuild sensor : list) {
             if (sensor == null || sensor.block == null) continue;
 
-            Label title = new Label(sensor.block.localizedName);
+            String titleText = (sensor.customName != null && !sensor.customName.isEmpty())
+                ? sensor.customName
+                : sensor.block.localizedName();
+
+            Label title = new Label(titleText);
             title.setColor(Color.orange);
             add(title).left().padBottom(2).row();
 
