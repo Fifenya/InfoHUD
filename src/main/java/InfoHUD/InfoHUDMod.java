@@ -45,6 +45,8 @@ public class InfoHUDMod extends Mod {
                 "infohud.lowBattery", 15, s -> s + "%");
             addSliderWithValue(table, "Громкость сирены", 0, 100, 5,
                 "infohud.warningVolume", 70, s -> s + "%");
+            addSliderWithValue(table, "Интервал сирены", 4, 30, 1,
+                "infohud.sirenInterval", 8, s -> s + "с");
             addSliderWithValue(table, "Размер HUD", 50, 200, 5,
                 "infohud.scale", 100, s -> s + "%");
 
@@ -67,7 +69,6 @@ public class InfoHUDMod extends Mod {
 
         Events.on(ClientLoadEvent.class, e -> {
             Core.app.post(() -> {
-                // Сначала загружаем звук статически
                 InfoWarningTable.loadSound();
 
                 hud = new InfoHudTable();

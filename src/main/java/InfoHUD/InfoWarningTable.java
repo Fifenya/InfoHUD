@@ -48,7 +48,7 @@ public class InfoWarningTable extends Table {
                 try {
                     warnSound = Core.audio.newSound(fh);
                     if (warnSound != null) {
-                        Log.info("[InfoHUD] Звук загружен (static): @", p);
+                        Log.info("[InfoHUD] Звук загружен: @", p);
                         return;
                     }
                 } catch (Throwable t) {
@@ -62,8 +62,9 @@ public class InfoWarningTable extends Table {
     public boolean testSound() {
         if (warnSound == null) loadSound();
         if (warnSound != null) {
+            warnSound.stop(); // сброс предыдущего
             warnSound.play(1f);
-            Log.info("[InfoHUD] Тест звука (static)");
+            Log.info("[InfoHUD] Тест звука");
             return true;
         }
         return false;
@@ -80,6 +81,7 @@ public class InfoWarningTable extends Table {
         } else {
             Log.info("[InfoHUD] Тревога деактивирована");
             stopSoundTimer();
+            if (warnSound != null) warnSound.stop();
             visible = false;
         }
     }
@@ -88,6 +90,8 @@ public class InfoWarningTable extends Table {
         if (warnSound == null) loadSound();
         if (warnSound != null) {
             float vol = Core.settings.getInt("infohud.warningVolume", 70) / 100f;
+            // Ключевой момент: останавливаем предыдущее воспроизведение
+            warnSound.stop();
             warnSound.play(vol);
             Log.info("[InfoHUD] Сирена play(vol=@)", vol);
         } else {
@@ -97,9 +101,12 @@ public class InfoWarningTable extends Table {
 
     private void startSoundTimer() {
         stopSoundTimer();
+        // Интервал настраиваемый, по умолчанию 8 секунд
+        float interval = Core.settings.getInt("infohud.sirenInterval", 8);
+        if (interval < 1f) interval = 1f;
         soundTask = Timer.schedule(() -> {
             if (warningActive) playSirenNow();
-        }, 2f, 2f);
+        }, interval, interval);
     }
 
     private void stopSoundTimer() {
