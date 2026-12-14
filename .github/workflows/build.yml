@@ -24,16 +24,17 @@ jobs:
       - name: Build JAR (desktop)
         run: gradle jar --no-daemon
 
-      - name: Install Android build-tools
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "build-tools;34.0.0" "platforms;android-34"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - name: Generate classes.dex
         run: |
           mkdir -p dex-out
           $ANDROID_HOME/build-tools/34.0.0/d8 \
             --lib $ANDROID_HOME/platforms/android-34/android.jar \
+            --min-api 21 \
             --output dex-out \
             build/libs/InfoHUD.jar
           ls -la dex-out
