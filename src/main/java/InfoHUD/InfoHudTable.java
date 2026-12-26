@@ -4,6 +4,7 @@ import arc.Core;
 import arc.graphics.Color;
 import arc.input.KeyCode;
 import arc.math.Mathf;
+import arc.scene.Element;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
@@ -31,7 +32,9 @@ public class InfoHudTable extends Table {
         setOrigin(Align.topLeft);
         background(Styles.black6);
         touchable = Touchable.disabled;
-        visible = Core.settings.getBool("infohud.enabled", true);
+        // visibility проверяется и у скрытого элемента, поэтому HUD можно снова включить
+        visibility = () -> editMode || Core.settings.getBool("infohud.enabled", true);
+        updateVisibility();
         pack();
         applyTransform();
 
@@ -121,41 +124,9 @@ public class InfoHudTable extends Table {
         setPosition(x, y);
     }
 
-    private void checkWarning() {
-        if (InfoHUDMod.warning == null) return;
-
-        if (!Vars.state.isGame() || Vars.state.isPaused()) {
-            InfoHUDMod.warning.setWarningActive(false);
-            return;
-        }
-
-        boolean shouldWarn = false;
-        float thresholdPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
-
-        for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
-            if (s == null || !s.connected) continue;
-
-            boolean lowCharge = s.capacity <= 0f || (s.stored / s.capacity) <= thresholdPct;
-            boolean negative = s.balance < -0.01f;
-
-            if (lowCharge && negative) {
-                shouldWarn = true;
-                break;
-            }
-        }
-
-        InfoHUDMod.warning.setWarningActive(shouldWarn);
-    }
-
     @Override
     public void act(float delta) {
         super.act(delta);
-
-        InfoResourceManager.update(delta);
-        checkWarning();
-
-        visible = editMode || Core.settings.getBool("infohud.enabled", true);
-        if (!visible) return;
 
         if (!editMode) {
             applyTransform();
@@ -249,53 +220,59 @@ public class InfoHudTable extends Table {
         }
 
         if (Core.settings.getBool("infohud.showResources", true)) {
-            var core = InfoResourceManager.getCore();
-            if (core != null) {
-                if (template != 2) {
-                    add(new Label("Ресурсы (без прибавки / риск)")).color(Color.cyan).left().padTop(6).row();
-                }
-
-                int threshold = Core.settings.getInt("infohud.resourceThreshold", 100);
-                int shown = 0;
-
-                for (Item item : Vars.content.items()) {
-                    int curr = core.items.get(item);
-                    float rate = InfoResourceManager.rate(item);
-
-                    boolean noGain = rate <= 0.01f;
-                    boolean lowStock = curr <= threshold;
-                    boolean draining = rate < -0.01f && curr > 0 && (curr / -rate) <= 60f;
-                    boolean atRisk = lowStock || draining;
-                    boolean active = curr > 0 || Math.abs(rate) > 0.01f;
-
-                    if (!active || !(noGain || atRisk)) continue;
-
-                    String rateStr = (rate >= 0 ? "+" : "") + trim(rate) + "/с";
-                    Color col = atRisk ? Color.scarlet : Color.orange;
-
-                    if (template == 2) {
-                        Table row = new Table();
-                        TextureRegionDrawable iconDrawable = item.fullIcon != null
-                            ? new TextureRegionDrawable(item.fullIcon)
-                            : new TextureRegionDrawable(item.uiIcon);
-                        row.add(new Image(iconDrawable)).size(22f).padRight(4f);
-                        row.add(new Label(fmt(curr) + " (" + rateStr + ")" + (atRisk ? " ⚠" : "")))
-                            .color(col);
-                        add(row).left().row();
-                    } else {
-                        String line = item.localizedName + ": " + fmt(curr) + " (" + rateStr + ")" + (atRisk ? " ⚠" : "");
-                        add(new Label(line)).color(col).left().row();
-                    }
-                    shown++;
-                }
-
-                if (shown == 0) {
-                    add(new Label("Все ресурсы в норме")).color(Color.lightGray).left().row();
-                }
-            }
+            addResources(template);
         }
 
         pack();
         setOrigin(Align.topLeft);
+    }
+
+    private void addResources(int template) {
+        var core = InfoResourceManager.getCore();
+        if (core == null) return;
+
+        if (template != 2) {
+            add(new Label("Ресурсы")).color(Color.cyan).left().padTop(6).row();
+        }
+
+        for (Item item : Vars.content.items()) {
+            if (!InfoResourceManager.listed(item)) continue;
+
+            int curr = core.items.get(item);
+            float rate = InfoResourceManager.rate(item);
+            InfoLogic.Level level = InfoResourceManager.level(core, item);
+            boolean critical = level == InfoLogic.Level.RED;
+
+            Color col = switch (level) {
+                case GREEN -> Color.lime;
+                case YELLOW -> Color.yellow;
+                case RED -> Color.scarlet;
+            };
+            String rateStr = (rate >= 0 ? "+" : "") + trim(rate) + "/с";
+            String value = fmt(curr) + " (" + rateStr + ")" + (critical ? " ⚠" : "");
+
+            Table row = new Table();
+            Image icon = null;
+            if (template == 2) {
+                icon = new Image(new TextureRegionDrawable(item.uiIcon));
+                row.add(icon).size(22f).padRight(4f);
+            } else {
+                value = item.localizedName + ": " + value;
+            }
+            Label label = new Label(value);
+            label.setColor(col);
+            row.add(label);
+            add(row).left().row();
+
+            if (critical) {
+                blinkElement(label);
+                if (icon != null) blinkElement(icon);
+            }
+        }
+    }
+
+    private static void blinkElement(Element element) {
+        element.color.a = InfoWarningTable.blink();
+        element.update(() -> element.color.a = InfoWarningTable.blink());
     }
 }

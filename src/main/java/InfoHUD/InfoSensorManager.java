@@ -1,6 +1,7 @@
 package InfoHUD;
 
 import arc.struct.Seq;
+import mindustry.Vars;
 import mindustry.world.blocks.power.PowerGraph;
 
 public class InfoSensorManager {
@@ -21,6 +22,9 @@ public class InfoSensorManager {
         Seq<PowerGraph> seen = new Seq<>();
 
         for (InfoSensorBlock.InfoSensorBuild s : sensors) {
+            // чужие датчики (PvP, кампания) не показываем и не слушаем
+            if (Vars.player != null && s.team != Vars.player.team()) continue;
+
             PowerGraph g = (s.power != null) ? s.power.graph : null;
             if (g != null) {
                 if (!seen.contains(g, true)) {
