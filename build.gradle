@@ -25,8 +25,8 @@ java {
 jar {
     archiveFileName = 'InfoHUD.jar'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from 'mod.json' // в корне: так мод видит браузер модов
     from('src/main/resources') {
-        include 'mod.json'
         include 'bundle.properties'
         include 'bundle_ru.properties'
         include 'bundle/**'
