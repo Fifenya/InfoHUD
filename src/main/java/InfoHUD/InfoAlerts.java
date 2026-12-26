@@ -67,7 +67,7 @@ public class InfoAlerts {
         }
 
         float delta = Core.graphics.getDeltaTime();
-        InfoResourceManager.update(delta);
+        InfoResourceManager.update();
         updatePower(delta);
         updateResources();
         updateSiren(delta);
