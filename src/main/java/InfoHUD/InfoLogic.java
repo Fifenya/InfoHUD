@@ -25,6 +25,35 @@ public final class InfoLogic {
         return Level.YELLOW;
     }
 
+    /**
+     * Минус должен длиться не меньше delay секунд. Если в сети есть батареи, их заряд
+     * ещё и должен опуститься до порога; без батарей хватает одного минуса.
+     */
+    public static boolean powerAlarm(float negativeTime, float delay,
+                                     float stored, float capacity, float lowPct) {
+        if (negativeTime < delay) return false;
+        return capacity <= 0f || stored / capacity <= lowPct;
+    }
+
+    /** Новее ли версия latest (например "v1.2"), чем current. Теги не-версии игнорируются. */
+    public static boolean isNewer(String latest, String current) {
+        int[] a = version(latest), b = version(current);
+        if (a == null || b == null) return false;
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    private static int[] version(String text) {
+        if (text == null || !text.matches("[vV]?\\d{1,6}(\\.\\d{1,6})*")) return null;
+        String[] parts = text.replaceFirst("^[vV]", "").split("\\.");
+        int[] out = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) out[i] = Integer.parseInt(parts[i]);
+        return out;
+    }
+
     /** Сколько секунд подряд баланс сети отрицательный. */
     public static float negativeTime(float current, float balance, float delta) {
         return balance < -EPS ? current + delta : 0f;

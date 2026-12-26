@@ -75,16 +75,14 @@ public class InfoAlerts {
 
     private static void updatePower(float delta) {
         float delay = Core.settings.getInt("infohud.negativeDelay", 10);
-        boolean needLow = Core.settings.getBool("infohud.requireLowBattery", false);
         float lowPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
 
         powerAlarm = false;
         for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
             s.negativeTime = InfoLogic.negativeTime(s.negativeTime, s.connected ? s.balance : 0f, delta);
-            if (s.negativeTime < delay) continue;
-
-            boolean low = s.capacity <= 0f || s.stored / s.capacity <= lowPct;
-            if (!needLow || low) powerAlarm = true;
+            if (InfoLogic.powerAlarm(s.negativeTime, delay, s.stored, s.capacity, lowPct)) {
+                powerAlarm = true;
+            }
         }
     }
 

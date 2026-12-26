@@ -45,8 +45,7 @@ public class InfoHUDMod extends Mod {
                 "infohud.updateInterval", 5, s -> (s / 10f) + "с");
             addSliderWithValue(table, "Сирена энергии: минус дольше", 1, 120, 1,
                 "infohud.negativeDelay", 10, s -> s + "с");
-            addCheck(table, "Только при низком заряде батарей", "infohud.requireLowBattery", false);
-            addSliderWithValue(table, "Порог низкого заряда", 5, 50, 1,
+            addSliderWithValue(table, "Порог заряда (если есть батареи)", 5, 50, 1,
                 "infohud.lowBattery", 15, s -> s + "%");
             addSliderWithValue(table, "Громкость сирены", 0, 100, 5,
                 "infohud.warningVolume", 70, s -> s + "%");
@@ -71,6 +70,10 @@ public class InfoHUDMod extends Mod {
                 Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sounds/warning.mp3)", 2f);
             }).width(220f).left().padTop(6).row();
 
+            addCheck(table, "Проверять обновления", "infohud.checkUpdates", true);
+            table.button("Проверить обновления", () -> InfoUpdater.check(true))
+                .width(220f).left().padTop(6).row();
+
             table.add(new Label("Положение HUD")).left().padTop(8).row();
             table.button("Редактировать положение", () -> showPositionEditor()).width(220f).left().row();
         });
@@ -86,6 +89,8 @@ public class InfoHUDMod extends Mod {
                 warning = new InfoWarningTable();
                 Vars.ui.hudGroup.addChild(warning);
                 warning.toFront();
+
+                InfoUpdater.init();
             });
         });
 
