@@ -54,6 +54,44 @@ public final class InfoLogic {
         return out;
     }
 
+    /** Обычное окно усреднения, секунды. */
+    private static final float WINDOW = 10f;
+
+    /**
+     * Скорость изменения запаса по замерам (раз в секунду, от старых к новым).
+     * Обычно это среднее за 10 секунд. Если ресурс приходит или уходит редкими равными
+     * порциями (пластановый конвейер на малой скорости), скорость считается между порциями,
+     * иначе цифра прыгала бы между нулём и всплеском.
+     */
+    public static float rate(float[] times, int[] counts, int n) {
+        if (n < 2) return 0f;
+        float now = times[n - 1];
+
+        int start = n - 1;
+        while (start > 0 && now - times[start - 1] <= WINDOW + 0.5f) start--;
+        if (start == n - 1) start = n - 2;
+        float plain = (counts[n - 1] - counts[start]) / (now - times[start]);
+
+        // три последних изменения запаса: at[0] самое новое
+        int[] at = new int[3];
+        int found = 0, recent = 0;
+        for (int i = n - 1; i > 0 && found < 3; i--) {
+            if (counts[i] == counts[i - 1]) continue;
+            at[found++] = i;
+            if (i > start) recent++;
+        }
+        if (found < 3 || recent >= 3) return plain;
+
+        int d0 = counts[at[0]] - counts[at[0] - 1];
+        int d1 = counts[at[1]] - counts[at[1] - 1];
+        float g0 = times[at[0]] - times[at[1]], g1 = times[at[1]] - times[at[2]];
+        boolean regular = (d0 > 0) == (d1 > 0) && Math.max(g0, g1) <= 2f * Math.min(g0, g1) + 1f;
+        // порции перестали идти: возвращаемся к обычному окну
+        if (!regular || now - times[at[0]] > 1.5f * Math.max(g0, g1) + 1f) return plain;
+
+        return (counts[at[0]] - counts[at[2]]) / (g0 + g1);
+    }
+
     /** Сколько секунд подряд баланс сети отрицательный. */
     public static float negativeTime(float current, float balance, float delta) {
         return balance < -EPS ? current + delta : 0f;

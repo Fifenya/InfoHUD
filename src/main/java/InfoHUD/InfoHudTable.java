@@ -249,6 +249,8 @@ public class InfoHudTable extends Table {
                 case RED -> Color.scarlet;
             };
             String rateStr = (rate >= 0 ? "+" : "") + trim(rate) + "/с";
+            // в полном ядре излишки сгорают, и скорость всегда 0
+            if (curr >= core.storageCapacity && rate <= 0f) rateStr = "полно";
             String value = fmt(curr) + " (" + rateStr + ")" + (critical ? " ⚠" : "");
 
             Table row = new Table();
