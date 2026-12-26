@@ -68,18 +68,17 @@ public class InfoAlerts {
 
         float delta = Core.graphics.getDeltaTime();
         InfoResourceManager.update();
-        updatePower(delta);
+        updatePower();
         updateResources();
         updateSiren(delta);
     }
 
-    private static void updatePower(float delta) {
+    private static void updatePower() {
         float delay = Core.settings.getInt("infohud.negativeDelay", 10);
         float lowPct = Core.settings.getInt("infohud.lowBattery", 15) / 100f;
 
         powerAlarm = false;
         for (InfoSensorBlock.InfoSensorBuild s : InfoSensorManager.activeUnique()) {
-            s.negativeTime = InfoLogic.negativeTime(s.negativeTime, s.connected ? s.balance : 0f, delta);
             if (InfoLogic.powerAlarm(s.negativeTime, delay, s.stored, s.capacity, lowPct)) {
                 powerAlarm = true;
             }

@@ -28,6 +28,20 @@ public class InfoHUDMod extends Mod {
 
     @Override
     public void init() {
+        InfoNet.init();
+        // часы должны идти раньше всех замеров
+        Events.run(Trigger.update, InfoResourceManager::advanceClock);
+        Events.run(Trigger.update, InfoNet::hostUpdate);
+
+        // выделенный сервер: интерфейса нет, только замеры и рассылка
+        if (Vars.headless) {
+            Events.on(WorldLoadEvent.class, e -> {
+                InfoSensorManager.sensors.clear();
+                InfoResourceManager.reset();
+            });
+            return;
+        }
+
         Vars.ui.settings.addCategory("Инфо HUD", Icon.settings, table -> {
             CheckBox enabled = new CheckBox("Показывать HUD");
             enabled.setChecked(Core.settings.getBool("infohud.enabled", true));
