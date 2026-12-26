@@ -2,6 +2,8 @@ package InfoHUD;
 
 import arc.Core;
 import arc.scene.ui.layout.Table;
+import arc.util.io.Reads;
+import arc.util.io.Writes;
 import mindustry.Vars;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
@@ -29,6 +31,8 @@ public class InfoSensorBlock extends PowerBlock {
         public float balance, produced, needed, stored, capacity;
         public boolean connected = false;
         public String customName = "";
+        /** Сколько секунд подряд баланс отрицательный. */
+        public float negativeTime = 0f;
 
         @Override
         public void updateTile() {
@@ -49,6 +53,24 @@ public class InfoSensorBlock extends PowerBlock {
                 connected = false;
                 balance = produced = needed = stored = capacity = 0f;
             }
+        }
+
+        @Override
+        public byte version() {
+            return 1;
+        }
+
+        @Override
+        public void write(Writes write) {
+            super.write(write);
+            write.str(customName);
+        }
+
+        @Override
+        public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            // в сохранениях старой версии мода названия нет
+            if (revision >= 1) customName = read.str();
         }
 
         public Object config() {

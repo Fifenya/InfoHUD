@@ -10,6 +10,7 @@ import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.game.EventType.ClientLoadEvent;
 import mindustry.game.EventType.StateChangeEvent;
+import mindustry.game.EventType.Trigger;
 import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Icon;
 import mindustry.graphics.Pal;
@@ -42,27 +43,36 @@ public class InfoHUDMod extends Mod {
                 });
             addSliderWithValue(table, "Интервал обновления", 1, 20, 1,
                 "infohud.updateInterval", 5, s -> (s / 10f) + "с");
-            addSliderWithValue(table, "Порог низкого заряда", 5, 50, 1,
+            addSliderWithValue(table, "Сирена энергии: минус дольше", 1, 120, 1,
+                "infohud.negativeDelay", 10, s -> s + "с");
+            addSliderWithValue(table, "Порог заряда (если есть батареи)", 5, 50, 1,
                 "infohud.lowBattery", 15, s -> s + "%");
             addSliderWithValue(table, "Громкость сирены", 0, 100, 5,
                 "infohud.warningVolume", 70, s -> s + "%");
-            addSliderWithValue(table, "Интервал сирены", 4, 30, 1,
-                "infohud.sirenInterval", 8, s -> s + "с");
+            addSliderWithValue(table, "Повтор сирены энергии", 9, 60, 1,
+                "infohud.sirenInterval", 9, s -> s + "с");
             addSliderWithValue(table, "Размер HUD", 50, 200, 5,
                 "infohud.scale", 100, s -> s + "%");
 
-            CheckBox showRes = new CheckBox("Показывать ресурсы (без прибавки/риск)");
+            CheckBox showRes = new CheckBox("Показывать список ресурсов");
             showRes.setChecked(Core.settings.getBool("infohud.showResources", true));
             showRes.changed(() -> Core.settings.put("infohud.showResources", showRes.isChecked()));
             table.add(showRes).left().padTop(6).row();
 
             addSliderWithValue(table, "Порог риска ресурсов", 10, 1000, 10,
                 "infohud.resourceThreshold", 100, s -> s + "");
+            addCheck(table, "Сирена и мигание для ресурсов", "infohud.resourceAlarm", true);
+            addSliderWithValue(table, "Повтор сирены ресурсов", 10, 120, 5,
+                "infohud.resourceSirenInterval", 30, s -> s + "с");
 
             table.button("Проверить звук сирены", () -> {
-                boolean ok = warning != null && warning.testSound();
-                Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sounds/warning.ogg)", 2f);
+                boolean ok = InfoAlerts.testSound();
+                Vars.ui.showInfoToast(ok ? "Звук воспроизводится" : "Звук не загружен (sounds/warning.mp3)", 2f);
             }).width(220f).left().padTop(6).row();
+
+            addCheck(table, "Проверять обновления", "infohud.checkUpdates", true);
+            table.button("Проверить обновления", () -> InfoUpdater.check(true))
+                .width(220f).left().padTop(6).row();
 
             table.add(new Label("Положение HUD")).left().padTop(8).row();
             table.button("Редактировать положение", () -> showPositionEditor()).width(220f).left().row();
@@ -70,7 +80,7 @@ public class InfoHUDMod extends Mod {
 
         Events.on(ClientLoadEvent.class, e -> {
             Core.app.post(() -> {
-                InfoWarningTable.loadSound();
+                InfoAlerts.loadSound();
 
                 hud = new InfoHudTable();
                 Vars.ui.hudGroup.addChild(hud);
@@ -79,19 +89,31 @@ public class InfoHUDMod extends Mod {
                 warning = new InfoWarningTable();
                 Vars.ui.hudGroup.addChild(warning);
                 warning.toFront();
+
+                InfoUpdater.init();
             });
         });
 
-        // При любом изменении состояния игры (меню, пауза, конец игры) останавливаем тревогу
+        // тревоги считаются здесь, а не в act() таблиц: так они работают и при скрытом HUD
+        Events.run(Trigger.update, InfoAlerts::update);
+
+        // выход в меню во время редактирования положения
         Events.on(StateChangeEvent.class, e -> {
-            if (warning != null) warning.forceStop();
+            if (e.to == GameState.State.menu) closePositionEditor(false);
         });
 
         Events.on(WorldLoadEvent.class, e -> {
             InfoSensorManager.sensors.clear();
             InfoResourceManager.reset();
-            if (warning != null) warning.forceStop();
+            InfoAlerts.reset();
         });
+    }
+
+    private void addCheck(Table table, String label, String key, boolean def) {
+        CheckBox box = new CheckBox(label);
+        box.setChecked(Core.settings.getBool(key, def));
+        box.changed(() -> Core.settings.put(key, box.isChecked()));
+        table.add(box).left().padTop(6).row();
     }
 
     private void addSliderWithValue(Table table, String label,
@@ -142,15 +164,7 @@ public class InfoHUDMod extends Mod {
         editBar.margin(8f);
         editBar.add(new Label("Перетащите HUD")).color(Pal.accent).padRight(12f);
         editBar.button("Сохранить", () -> {
-            if (hud != null) {
-                Core.settings.put("infohud.posX", (int) hud.x);
-                Core.settings.put("infohud.posY", (int) hud.y);
-                hud.stopEdit();
-            }
-            if (editBar != null) {
-                editBar.remove();
-                editBar = null;
-            }
+            closePositionEditor(true);
             Vars.ui.showInfoToast("Положение HUD сохранено", 2f);
         }).size(130f, 48f);
 
@@ -161,5 +175,19 @@ public class InfoHUDMod extends Mod {
         );
         Vars.ui.hudGroup.addChild(editBar);
         editBar.toFront();
+    }
+
+    private void closePositionEditor(boolean save) {
+        if (hud != null && hud.editMode) {
+            if (save) {
+                Core.settings.put("infohud.posX", (int) hud.x);
+                Core.settings.put("infohud.posY", (int) hud.y);
+            }
+            hud.stopEdit();
+        }
+        if (editBar != null) {
+            editBar.remove();
+            editBar = null;
+        }
     }
 }
