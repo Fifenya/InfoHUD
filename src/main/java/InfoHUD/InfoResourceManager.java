@@ -1,6 +1,8 @@
 package InfoHUD;
 
 import arc.Core;
+import arc.struct.ObjectMap;
+import arc.util.Time;
 import mindustry.Vars;
 import mindustry.game.Team;
 import mindustry.type.Item;
@@ -8,80 +10,44 @@ import mindustry.type.Planet;
 import mindustry.world.blocks.storage.CoreBlock.CoreBuild;
 
 public class InfoResourceManager {
-    /** Сколько замеров храним (примерно секунд): нужно для редких порций. */
-    private static final int HISTORY = 241;
+    /** По трекеру на команду: хост считает для всех, клиент только для своей. */
+    private static final ObjectMap<Team, InfoTracker> trackers = new ObjectMap<>();
 
-    private static int[][] history = new int[0][]; // [предмет][замер], от старых к новым
-    private static final float[] times = new float[HISTORY];
-    private static float[] rates = new float[0];
-    private static boolean[] seen = new boolean[0];
-    private static int[] last = new int[0];
-    private static int lastCapacity = 0, samples = 0;
-    private static double lastSample = 0;
-    private static Team team;
+    /**
+     * Игровое время в секундах по тому же Time.delta, по которому работают конвейеры.
+     * state.tick не годится: при сильной просадке FPS он уходит вперёд.
+     */
+    static double clock = 0;
+
+    /** Вызывается один раз за кадр. */
+    public static void advanceClock() {
+        if (Vars.state.isGame() && !Vars.state.isPaused()) clock += Time.delta / 60.0;
+    }
 
     public static void reset() {
-        history = new int[0][];
-        rates = new float[0];
-        seen = new boolean[0];
-        last = new int[0];
-        lastCapacity = samples = 0;
-        lastSample = 0;
-        team = null;
+        trackers.clear();
+        InfoNet.reset();
     }
 
-    /** Вызывается каждый кадр во время игры (не в паузе). */
+    public static InfoTracker tracker(Team team) {
+        return trackers.get(team, InfoTracker::new);
+    }
+
+    /** Замер своей команды, каждый кадр. На клиенте служит запасным, если хост молчит. */
     public static void update() {
         CoreBuild core = getCore();
-        if (core == null) return;
-
-        int size = Vars.content.items().size;
-        if (rates.length != size || team != core.team) {
-            reset();
-            team = core.team;
-            history = new int[size][HISTORY];
-            rates = new float[size];
-            seen = new boolean[size];
-            last = new int[size];
-            lastCapacity = core.storageCapacity;
-        }
-
-        // Поставили или снесли хранилище (или ядро): игра переливает или обрезает запас.
-        // Это не приток и не расход, поэтому сдвигаем на скачок всю историю.
-        boolean resized = core.storageCapacity != lastCapacity;
-        lastCapacity = core.storageCapacity;
-
-        for (Item item : Vars.content.items()) {
-            int curr = core.items.get(item);
-            if (resized) {
-                int jump = curr - last[item.id];
-                for (int i = 0; i < HISTORY; i++) history[item.id][i] += jump;
-            }
-            last[item.id] = curr;
-            if (curr > 0) seen[item.id] = true;
-        }
-
-        // время игровое: при низком FPS игра замедляется вместе с конвейерами
-        double now = Vars.state.tick / 60.0;
-        if (samples > 0 && now - lastSample < 1.0 - 0.001) return;
-        lastSample = now;
-
-        if (samples == HISTORY) {
-            System.arraycopy(times, 1, times, 0, HISTORY - 1);
-            for (int[] h : history) System.arraycopy(h, 1, h, 0, HISTORY - 1);
-            samples--;
-        }
-        times[samples] = (float) now;
-        for (Item item : Vars.content.items()) {
-            history[item.id][samples] = last[item.id];
-            rates[item.id] = InfoLogic.rate(times, history[item.id], samples + 1);
-        }
-        samples++;
+        if (core != null) tracker(core.team).update(core);
     }
 
-    /** true, когда замеров достаточно, чтобы доверять скорости. */
+    private static InfoTracker local() {
+        return Vars.player == null ? null : trackers.get(Vars.player.team());
+    }
+
+    /** true, когда скорости можно доверять. */
     public static boolean ready() {
-        return samples > 5;
+        if (InfoNet.fresh()) return true;
+        InfoTracker t = local();
+        return t != null && t.ready();
     }
 
     public static CoreBuild getCore() {
@@ -92,12 +58,15 @@ public class InfoResourceManager {
     }
 
     public static float rate(Item item) {
-        if (item == null || item.id >= rates.length) return 0f;
-        return rates[item.id];
+        if (item == null) return 0f;
+        if (InfoNet.fresh()) return InfoNet.rate(item.id);
+        InfoTracker t = local();
+        return t == null ? 0f : t.rate(item.id);
     }
 
     private static boolean seen(Item item) {
-        return item.id < seen.length && seen[item.id];
+        InfoTracker t = local();
+        return (t != null && t.seen(item.id)) || (InfoNet.fresh() && InfoNet.seen(item.id));
     }
 
     /** Ресурсы текущей планеты и всё, что уже побывало в ядре. */

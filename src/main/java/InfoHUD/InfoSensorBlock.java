@@ -2,6 +2,7 @@ package InfoHUD;
 
 import arc.Core;
 import arc.scene.ui.layout.Table;
+import arc.util.Time;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
 import mindustry.Vars;
@@ -52,6 +53,19 @@ public class InfoSensorBlock extends PowerBlock {
             } else {
                 connected = false;
                 balance = produced = needed = stored = capacity = 0f;
+            }
+            negativeTime = InfoLogic.negativeTime(negativeTime, connected ? balance : 0f, Time.delta / 60f);
+
+            // на клиенте верим замерам хоста
+            float[] host = InfoNet.sensor(pos());
+            if (host != null) {
+                balance = host[0];
+                produced = host[1];
+                needed = host[2];
+                stored = host[3];
+                capacity = host[4];
+                negativeTime = host[5];
+                connected = host[6] > 0f;
             }
         }
 
